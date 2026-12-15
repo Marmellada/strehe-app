@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { marketingContent, marketingLocales, type MarketingLocale } from "@/lib/marketing/content";
+import { translatedEditorialPath } from "@/lib/marketing/article-routes";
 
 type LocaleSwitcherProps = {
   locale: MarketingLocale;
@@ -20,7 +21,10 @@ export function LocaleSwitcher({ locale }: LocaleSwitcherProps) {
         return (
           <a
             key={candidate}
-            href={`/${candidate}${path}`}
+            href={translatedEditorialPath(pathname, candidate) ?? `/${candidate}${path}`}
+            hrefLang={candidate}
+            lang={candidate}
+            aria-current={active ? "page" : undefined}
             className={[
               "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
               active

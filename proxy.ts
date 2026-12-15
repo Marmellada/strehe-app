@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { editorialSegments } from "@/lib/marketing/article-routes";
+import { isMarketingLocale } from "@/lib/marketing/content";
 
 const AUTH_PUBLIC_PATHS = [
   "/auth/login",
@@ -62,6 +64,11 @@ function isMarketingPath(pathname: string) {
 
   if (!MARKETING_LOCALES.has(segments[0])) {
     return false;
+  }
+
+  const locale = segments[0];
+  if (isMarketingLocale(locale) && segments[1] === editorialSegments[locale]) {
+    return segments.length === 2 || segments.length === 3;
   }
 
   return (
