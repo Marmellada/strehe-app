@@ -26,7 +26,7 @@ export const articleRoutes = [
 export type ArticleId = (typeof articleRoutes)[number]["id"];
 export const siteUrl = PUBLIC_SITE_URL;
 // Editorial date: confirm against the actual first publication at release.
-export const articlePublicationDate = "2026-12-15";
+export const articlePublicationDate = "2026-12-16";
 
 export function articleIndexPath(locale: MarketingLocale) {
   return `/${locale}/${editorialSegments[locale]}`;

@@ -32,11 +32,11 @@ export default async function ArticlePage({ params }: Props) {
   return (
     <main className="mx-auto max-w-4xl px-5 py-8 sm:px-6 md:py-14">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleStructuredData(locale, article.id, home)).replace(/</g, "\\u003c") }} />
-      <nav aria-label="Breadcrumb" className="mb-6 text-sm leading-6 text-slate-300">
+      <nav aria-label={locale === "sq" ? "Vendndodhja në faqe" : locale === "de" ? "Brotkrümelnavigation" : "Breadcrumb"} className="mb-6 text-sm leading-6 text-slate-300">
         <ol className="flex flex-wrap gap-x-2 gap-y-1">
-          <li><Link className="hover:underline" href={`/${locale}`}>{home}</Link></li>
+          <li><Link className="!text-slate-300 hover:underline" href={`/${locale}`}>{home}</Link></li>
           <li aria-hidden="true">/</li>
-          <li><Link className="hover:underline" href={articleIndexPath(locale)}>{copy.label}</Link></li>
+          <li><Link className="!text-slate-300 hover:underline" href={articleIndexPath(locale)}>{copy.label}</Link></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="basis-full text-slate-400">{article.title}</li>
         </ol>
@@ -45,7 +45,7 @@ export default async function ArticlePage({ params }: Props) {
         <header>
           <h1 className="break-words text-3xl font-semibold leading-tight text-white sm:text-4xl">{article.title}</h1>
           <p className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-400">
-            <Link className="underline" rel="author" href={`/${locale}/about`}>{copy.author}</Link>
+            <Link className="!text-slate-300 underline" rel="author" href={`/${locale}/about`}>{copy.author}</Link>
             <span>{copy.published} <time dateTime={articlePublicationDate}>{date}</time></span>
           </p>
           <p className="mt-7 text-lg leading-8 text-slate-200">{article.intro}</p>

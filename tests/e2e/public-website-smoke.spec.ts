@@ -217,9 +217,10 @@ test.describe("public website launch smoke", () => {
     const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => match[1]
     );
-    expect(sitemapUrls).toHaveLength(21);
-    expect(new Set(sitemapUrls).size).toBe(21);
-    expect(sitemap).not.toContain("<lastmod>");
+    expect(sitemapUrls).toHaveLength(33);
+    expect(new Set(sitemapUrls).size).toBe(33);
+    // Only the nine new articles carry their editorial publication date.
+    expect([...sitemap.matchAll(/<lastmod>/g)]).toHaveLength(9);
     expect(sitemap).not.toMatch(/\/(auth|api|dashboard|billing|tasks|properties)(\/|<)/);
 
     for (const legalPath of ["/privacy", "/terms", "/data-deletion"]) {

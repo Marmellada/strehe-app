@@ -20,7 +20,8 @@ export function articleIdFromSearch(search: string): ArticleId | undefined {
 
 export function articleContactHref(locale: MarketingLocale, id: ArticleId, search = "") {
   const incoming = new URLSearchParams(search);
-  const params = new URLSearchParams();
+  // Keep this first so the existing 500-character landing_page cap retains it.
+  const params = new URLSearchParams({ article: id });
   // Preserve acquisition tags where present; never forward arbitrary query data.
   for (const field of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "campaign", "gclid", "msclkid", "fbclid"]) {
     const value = incoming.get(field);
