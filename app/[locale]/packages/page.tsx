@@ -1,3 +1,4 @@
+import { packageRates, pricingCopy } from "@/lib/marketing/pricing";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,15 +53,26 @@ export default async function PackagesPage({ params }: PackagesPageProps) {
   );
 
   const { packagesPage } = content;
+  const copy = pricingCopy[locale];
+  const catalog = {
+    "@context": "https://schema.org", "@type": "OfferCatalog", name: packagesPage.introTitle,
+    itemListElement: packagesPage.packages.flatMap(pkg => packageRates(locale, pkg.key).map(rate => ({
+      "@type": "Offer", name: pkg.name + " · " + rate.label,
+      price: rate.price, priceCurrency: "EUR",
+      eligibleDuration: { "@type": "QuantitativeValue", value: rate.months, unitCode: "MON" },
+      itemOffered: { "@type": "Service", name: pkg.name, description: pkg.visits },
+    }))),
+  };
 
   return (
     <main className="mx-auto max-w-7xl px-6 py-8 md:py-12">
-      <section className="grid gap-6 rounded-2xl border border-white/10 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(28,25,23,0.82))] px-6 py-8 md:px-8 md:py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(300px,0.95fr)] lg:items-center">
-        <div className="max-w-4xl space-y-4">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(catalog).replace(/</g, "\\u003c") }} />
+      <section className="grid grid-cols-1 gap-6 rounded-2xl border border-white/10 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(28,25,23,0.82))] px-6 py-8 md:px-8 md:py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(300px,0.95fr)] lg:items-center">
+        <div className="min-w-0 max-w-4xl space-y-4">
           <p className="text-sm uppercase tracking-[0.2em] text-amber-200/80">
             {locale === "sq" ? "Paketat" : locale === "de" ? "Pakete" : "Packages"}
           </p>
-          <h1 className="text-4xl font-semibold text-white md:text-5xl">
+          <h1 className="hyphens-auto wrap-anywhere text-3xl font-semibold text-white sm:text-4xl md:text-5xl">
             {packagesPage.introTitle}
           </h1>
           <p className="text-lg leading-8 text-slate-300">{packagesPage.introBody}</p>
@@ -69,7 +81,7 @@ export default async function PackagesPage({ params }: PackagesPageProps) {
         <div className="relative min-h-[280px] overflow-hidden rounded-2xl border border-white/10">
           <Image
             src="/marketing/services-lead.png"
-            alt="Apartment care packages"
+            alt=""
             fill
             priority
             sizes="(min-width: 1024px) 48vw, 100vw"
@@ -98,28 +110,21 @@ export default async function PackagesPage({ params }: PackagesPageProps) {
                 0{index + 1}
               </p>
               <h2 className="mt-3 text-2xl font-semibold text-white">{pkg.name}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-300">{pkg.summary}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-300 lg:min-h-24">{pkg.summary}</p>
             </div>
 
             <div className="mt-6 space-y-3">
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-                  {locale === "sq" ? "6 muaj" : locale === "de" ? "6 Monate" : "6 months"}
-                </p>
-                <p className="mt-1 text-3xl font-semibold text-white">
-                  {pkg.sixMonthPrice}
-                </p>
-                <p className="text-sm text-slate-400">≈ {pkg.sixMonthMonthly}</p>
-              </div>
-              <div className="rounded-xl border border-amber-200/30 bg-amber-200/5 p-4">
-                <p className="text-xs uppercase tracking-[0.14em] text-amber-200/80">
-                  {locale === "sq" ? "12 muaj" : locale === "de" ? "12 Monate" : "12 months"}
-                </p>
-                <p className="mt-1 text-3xl font-semibold text-amber-200">
-                  {pkg.twelveMonthPrice}
-                </p>
-                <p className="text-sm text-amber-200/70">≈ {pkg.twelveMonthMonthly}</p>
-              </div>
+              {pkg.key === "arrival_ready" && <div className="min-h-28 rounded-xl border border-white/10 bg-white/5 p-4">
+                <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{copy.terms[1]}</p>
+                <p className="mt-2 text-sm text-slate-200">{copy.minimum}</p>
+              </div>}
+              {packageRates(locale, pkg.key).map(rate => (
+                <div key={rate.months} data-term={rate.months} className={rate.months === 12 ? "min-h-28 rounded-xl border border-amber-200/30 bg-amber-200/5 p-4 text-amber-200" : "min-h-28 rounded-xl border border-white/10 bg-white/5 p-4 text-white"}>
+                  <p className="text-xs uppercase tracking-[0.14em] opacity-80">{rate.label}</p>
+                  <p className="mt-1 text-3xl font-semibold">{rate.total}</p>
+                  {rate.months !== 1 && <p className="text-sm opacity-80">{rate.equivalent}</p>}
+                </div>
+              ))}
             </div>
 
             <div className="mt-7 border-t border-white/10 pt-6">
@@ -131,7 +136,7 @@ export default async function PackagesPage({ params }: PackagesPageProps) {
                 {locale === "sq" ? "Përfshin" : locale === "de" ? "Enthalten" : "Includes"}
               </p>
               <ul className="mt-3 space-y-2.5">
-                {pkg.includes.map((item) => (
+                {(pkg.key === "arrival_ready" ? [...pkg.includes, copy.extra] : pkg.includes).map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-slate-200">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
                     {item}
@@ -147,6 +152,14 @@ export default async function PackagesPage({ params }: PackagesPageProps) {
               <p className="mt-2 text-sm leading-6 text-slate-300">{pkg.excludes}</p>
             </div>
           </article>
+        ))}
+      </section>
+
+      <section className="mt-8 space-y-4 rounded-2xl border border-white/10 bg-slate-950/80 p-6">
+        {[[copy.question, copy.answer], [copy.refresh, copy.detail + " " + copy.extra]].map(([question, answer]) => (
+          <details key={question}><summary className="cursor-pointer font-semibold text-white">{question}</summary>
+            <p className="mt-3 leading-7 text-slate-300">{answer}</p>
+          </details>
         ))}
       </section>
 

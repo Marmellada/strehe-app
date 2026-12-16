@@ -1,3 +1,6 @@
+import { ContractDates } from "./ContractDates";
+import { commercialKey, commercialPrices, computeEndDate } from "@/lib/funnel/package-map";
+import { allowedTerms, homeRefreshCount } from "@/lib/funnel/definitions";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -58,6 +61,19 @@ async function updateSubscription(formData: FormData) {
     throw new Error("Invalid contract status.");
   }
 
+  const { data: previous, error: previousError } = await supabase.from("subscriptions")
+    .select("package_id,start_date,end_date").eq("id", id).single();
+  if (previousError || !previous) throw new Error("Contract not found.");
+  const key = commercialKey(package_id);
+  const changed = previous.package_id !== package_id || previous.start_date !== start_date ||
+    previous.end_date !== (end_date || null);
+  let allowance: number | undefined;
+  if (changed && key) {
+    const term = allowedTerms(key).find(m => computeEndDate(start_date, m) === end_date);
+    if (!term) throw new Error("Choose a valid package term. Arrival Ready requires 6 or 12 months.");
+    allowance = key === "arrival_ready" ? homeRefreshCount(term) : 0;
+  }
+
   const { data: property, error: propertyError } = await supabase
     .from("properties")
     .select("id, owner_client_id")
@@ -103,6 +119,7 @@ async function updateSubscription(formData: FormData) {
       end_date: end_date || null,
       status,
       monthly_price,
+      ...(allowance !== undefined ? { home_refresh_allowance: allowance } : {}),
       notes: notes || null,
       physical_contract_confirmed_at:
         status === "draft" || status === "prepared" ? null : undefined,
@@ -305,74 +322,11 @@ export default async function EditSubscriptionPage({
               </select>
             </div>
 
-            <div className="space-y-2">
-              <label htmlFor="package_id" className="text-sm font-medium">
-                Package *
-              </label>
-              <select
-                id="package_id"
-                name="package_id"
-                required
-                defaultValue={subscription.package_id || ""}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              >
-                <option value="" disabled>
-                  Select package
-                </option>
-                {((packages || []) as PackageOption[]).map((pkg) => (
-                  <option key={pkg.id} value={pkg.id}>
-                    {pkg.name}
-                    {pkg.monthly_price !== null && pkg.monthly_price !== undefined
-                      ? ` (€${pkg.monthly_price})`
-                      : ""}
-                    {pkg.is_active === false ? " [Inactive]" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="monthly_price" className="text-sm font-medium">
-                Monthly Price *
-              </label>
-              <input
-                id="monthly_price"
-                name="monthly_price"
-                type="number"
-                step="0.01"
-                min="0"
-                required
-                defaultValue={subscription.monthly_price ?? ""}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="start_date" className="text-sm font-medium">
-                Start Date *
-              </label>
-              <input
-                id="start_date"
-                name="start_date"
-                type="date"
-                required
-                defaultValue={subscription.start_date || ""}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="end_date" className="text-sm font-medium">
-                End Date
-              </label>
-              <input
-                id="end_date"
-                name="end_date"
-                type="date"
-                defaultValue={subscription.end_date || ""}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-            </div>
+            <ContractDates savedPrice={String(subscription.monthly_price ?? "")} original={subscription.package_id || ""} start={subscription.start_date || ""} end={subscription.end_date || ""}
+              options={((packages || []) as PackageOption[]).map(pkg => ({
+                id: pkg.id,
+                label: pkg.name + " " + (commercialPrices(pkg.id) ?? (pkg.monthly_price == null ? "" : "€" + pkg.monthly_price)) + (pkg.is_active === false ? " [Inactive]" : ""),
+              }))} />
 
             <div className="space-y-2">
               <label htmlFor="status" className="text-sm font-medium">

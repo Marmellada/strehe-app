@@ -217,9 +217,10 @@ test.describe("public website launch smoke", () => {
     const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => match[1]
     );
-    expect(sitemapUrls).toHaveLength(21);
-    expect(new Set(sitemapUrls).size).toBe(21);
-    expect(sitemap).not.toContain("<lastmod>");
+    expect(sitemapUrls).toHaveLength(33);
+    expect(new Set(sitemapUrls).size).toBe(33);
+    // Only the nine new articles carry their editorial publication date.
+    expect([...sitemap.matchAll(/<lastmod>/g)]).toHaveLength(9);
     expect(sitemap).not.toMatch(/\/(auth|api|dashboard|billing|tasks|properties)(\/|<)/);
 
     for (const legalPath of ["/privacy", "/terms", "/data-deletion"]) {
@@ -411,8 +412,8 @@ test.describe("public website launch smoke", () => {
 
     await page.goto("/sq/packages");
     await expect(page.getByRole("heading", { name: "Essential Check" })).toBeVisible();
-    await expect(page.getByText("€450")).toBeVisible();
-    await expect(page.getByText("€840")).toBeVisible();
+    await expect(page.getByText("€234")).toBeVisible();
+    await expect(page.getByText("€420")).toBeVisible();
 
     await page.goto("/sq/services");
     await expect(page.getByRole("heading", { name: "Home Refresh" })).toBeVisible();
@@ -451,3 +452,45 @@ test.describe("public website launch smoke", () => {
     }
   });
 });
+
+for (const [language, unit] of [["sq", "muaj"], ["en", "month"], ["de", "Monat"]]) {
+  test(language + " package totals, equivalents and structured offers", async ({ page }) => {
+    await page.goto("/" + language + "/packages");
+    const cards = page.locator("main article");
+    await expect(cards).toHaveCount(3);
+    const totals = [[45, 234, 420], [75, 390, 720], [null, 666, 1188]];
+    const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
+    const offers = schemas.map(value => JSON.parse(value)).find(schema => schema["@type"] === "OfferCatalog").itemListElement;
+    expect(offers).toHaveLength(8);
+    for (const [index, amounts] of totals.entries()) {
+      const card = cards.nth(index);
+      const name = await card.locator("h2").innerText();
+      for (const [i, amount] of amounts.entries()) {
+        const months = [1, 6, 12][i];
+        const rate = card.locator("[data-term='" + months + "']");
+        const offer = offers.find((item: {itemOffered: {name: string}; eligibleDuration: {value: number}}) =>
+          item.itemOffered.name === name && item.eligibleDuration.value === months);
+        if (amount === null) {
+          await expect(rate).toHaveCount(0);
+          expect(offer).toBeUndefined();
+          continue;
+        }
+        await expect(rate).toContainText("€" + amount.toLocaleString("en-US"));
+        await expect(rate).toContainText("€" + amount / months + "/" + unit);
+        expect(offer).toMatchObject({ price: amount, priceCurrency: "EUR" });
+      }
+    }
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 960 });
+      await page.evaluate(async () => { await document.fonts.ready; });
+      expect(await page.locator("main h1").evaluate(el => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (process.env.PRICING_SCREENSHOTS) await page.screenshot({
+        fullPage: true, path: process.env.PRICING_SCREENSHOTS + "/" + language + "-" + width + ".png",
+      });
+    }
+    await page.goto("/" + language + "/contact");
+    await expect(page.locator("main")).toContainText("€45/" + unit);
+    await expect(page.locator("main")).toContainText("€420 (€35/" + unit + ")");
+  });
+}

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
-import { assertFoundingCapacity, FOUNDING_PACKAGES, STANDARD_EXCLUSIONS, VALID_TERMS, homeRefreshCount, termMonthlyEquivalentCents, termTotalCents, type FoundingPackageKey, type TermMonths } from "@/lib/funnel/definitions";
+import { assertFoundingCapacity, FOUNDING_PACKAGES, STANDARD_EXCLUSIONS, acceptsTerm, termTotalCents, type FoundingPackageKey } from "@/lib/funnel/definitions";
 import { assertOfferCanBeSent, assertOfferTransition, type OfferStatus } from "@/lib/funnel/transitions";
 
 function text(formData: FormData, key: string, max = 2000) {
@@ -150,9 +150,11 @@ export async function createOfferAction(leadId: string, formData: FormData) {
   const packageKey = text(formData, "selected_package", 40) as FoundingPackageKey | null;
   if (!packageKey || !FOUNDING_PACKAGES[packageKey]) throw new Error("Choose a valid package.");
   const pkg = FOUNDING_PACKAGES[packageKey];
-  const termRaw = positiveInt(formData, "selected_term_months", 12);
-  const termMonths = termRaw as TermMonths;
-  if (!VALID_TERMS.includes(termMonths)) throw new Error("Term must be 6 or 12 months.");
+  const termValue = formData.get("selected_term_months");
+  const termMonths = Number(termValue);
+  if (String(termMonths) !== termValue || !acceptsTerm(packageKey, termMonths)) {
+    throw new Error("Choose an available term for this package.");
+  }
   const totalCents = termTotalCents(packageKey, termMonths);
   const { data: versions, error: versionError } = await supabase.from("lead_offers").select("id,version,status,offer_number").eq("lead_id", leadId).order("version", { ascending: false }).limit(1);
   if (versionError) throw new Error(versionError.message);

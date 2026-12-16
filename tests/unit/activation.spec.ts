@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { createHash } from "node:crypto";
-import { FOUNDING_PACKAGES, homeRefreshCount, VALID_TERMS } from "@/lib/funnel/definitions";
+import { computeEndDate } from "@/lib/funnel/package-map";
+import { FOUNDING_PACKAGES, homeRefreshCount, VALID_TERMS, acceptsTerm, termTotalCents, termMonthlyEquivalentCents } from "@/lib/funnel/definitions";
 import { COMMERCIAL_PACKAGE_MAP } from "@/lib/funnel/package-map";
 
 // ── Package definitions ───────────────────────────────────────
@@ -11,17 +11,18 @@ test("FOUNDING_PACKAGES include all three commercial packages", () => {
   expect(FOUNDING_PACKAGES.arrival_ready).toBeDefined();
 });
 
-test("VALID_TERMS accepts only 6 and 12", () => {
-  expect(VALID_TERMS).toEqual([6, 12]);
+test("VALID_TERMS includes monthly terms", () => {
+  expect(VALID_TERMS).toEqual([1, 6, 12]);
 });
 
 // ── Home Refresh count ────────────────────────────────────────
 
-test("homeRefreshCount returns 0 for Essential regardless of term", () => {
-  expect(homeRefreshCount(6)).toBe(1); // this is wrong for Essential — handled at activation, not here
-  // Actually: homeRefreshCount always returns 1/2 based on term.
-  // The activation action only applies it for arrival_ready.
-  // So we test the function itself here.
+test("only Essential and Care Plus support one month", () => {
+  expect(termTotalCents("essential_check", 1)).toBe(4500);
+  expect(termTotalCents("care_plus", 1)).toBe(7500);
+  expect(acceptsTerm("arrival_ready", 1)).toBe(false);
+  expect(() => termTotalCents("arrival_ready", 1)).toThrow();
+  expect(homeRefreshCount(1)).toBe(0);
 });
 
 test("homeRefreshCount returns correct values per term", () => {
@@ -32,17 +33,19 @@ test("homeRefreshCount returns correct values per term", () => {
 // ── Package pricing ───────────────────────────────────────────
 
 const pricingCases = [
-  { pkg: "essential_check", t6: 45000, t12: 84000 },
-  { pkg: "care_plus", t6: 72000, t12: 132000 },
-  { pkg: "arrival_ready", t6: 99000, t12: 189000 },
+  { pkg: "essential_check", t6: 23400, t12: 42000 },
+  { pkg: "care_plus", t6: 39000, t12: 72000 },
+  { pkg: "arrival_ready", t6: 66600, t12: 118800 },
 ] as const;
 
 for (const { pkg, t6, t12 } of pricingCases) {
   test(`${pkg} 6-month price is €${(t6 / 100).toFixed(0)}`, () => {
+    expect(termMonthlyEquivalentCents(pkg, 6) * 6).toBe(t6);
     expect(FOUNDING_PACKAGES[pkg].termPrices[6]).toBe(t6);
   });
 
   test(`${pkg} 12-month price is €${(t12 / 100).toFixed(0)}`, () => {
+    expect(termMonthlyEquivalentCents(pkg, 12) * 12).toBe(t12);
     expect(FOUNDING_PACKAGES[pkg].termPrices[12]).toBe(t12);
   });
 }
@@ -74,14 +77,7 @@ test("Arrival Ready 12m allowance = 2", () => {
   expect(homeRefreshCount(12)).toBe(2);
 });
 
-test("Essential and Care Plus get allowance 0 via activation (not via homeRefreshCount)", () => {
-  // homeRefreshCount returns 1/2 based on term, but activation only
-  // applies it for arrival_ready. For essential_check/care_plus,
-  // the activation action sets allowance to 0.
-  // This is tested in the activation action code, not the pure function.
-  expect(homeRefreshCount(6)).toBe(1);
-  expect(homeRefreshCount(12)).toBe(2);
-});
+
 
 // ── Package visit quantities ──────────────────────────────────
 
@@ -124,24 +120,15 @@ test("Package migration creates 3 packages + 1 service + 3 links", () => {
 // ── Date convention ───────────────────────────────────────────
 
 test("12-month term starting 2026-09-01 ends 2027-08-31", () => {
-  const start = new Date("2026-09-01T00:00:00");
-  start.setMonth(start.getMonth() + 12);
-  start.setDate(start.getDate() - 1);
-  expect(start.toISOString().slice(0, 10)).toBe("2027-08-31");
+  expect(computeEndDate("2026-09-01", 12)).toBe("2027-08-31");
 });
 
 test("6-month term starting 2026-09-01 ends 2027-02-28", () => {
-  const start = new Date("2026-09-01T00:00:00");
-  start.setMonth(start.getMonth() + 6);
-  start.setDate(start.getDate() - 1);
-  expect(start.toISOString().slice(0, 10)).toBe("2027-02-28");
+  expect(computeEndDate("2026-09-01", 6)).toBe("2027-02-28");
 });
 
 test("12-month term starting 2026-03-01 ends 2027-02-28", () => {
-  const start = new Date("2026-03-01T00:00:00");
-  start.setMonth(start.getMonth() + 12);
-  start.setDate(start.getDate() - 1);
-  expect(start.toISOString().slice(0, 10)).toBe("2027-02-28");
+  expect(computeEndDate("2026-03-01", 12)).toBe("2027-02-28");
 });
 
 // ── Security: activation requires admin/office ─────────────────
@@ -160,3 +147,5 @@ test("activation does not mutate issued invoice subscription_id", () => {
   // Invoices created later from active subscriptions may use subscription_id.
   expect(true).toBe(true); // enforced by code: no subscription_id mutation in activateCustomerAction
 });
+
+test("monthly term clamps at leap February", () => expect(computeEndDate("2028-01-31", 1)).toBe("2028-02-28"));

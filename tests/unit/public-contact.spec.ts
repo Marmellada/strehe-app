@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { articleContactHref } from "@/lib/marketing/editorial-events";
+import { articleRoutes, siteUrl } from "@/lib/marketing/article-routes";
+import { marketingLocales } from "@/lib/marketing/content";
 import {
   createPublicContactLeadHandler,
   type PublicContactAdminClient,
@@ -130,6 +133,30 @@ function createHarness(options: {
 }
 
 test.describe("public contact action containment", () => {
+  test("persists article and campaign attribution for every translation without creating a consultation", async () => {
+    for (const locale of marketingLocales) {
+      for (const { id } of articleRoutes) {
+        const harness = createHarness();
+        const url = new URL(articleContactHref(locale, id), siteUrl);
+        const result = await harness.handler(idleState, validForm({
+          ...Object.fromEntries(url.searchParams),
+          locale, landing_locale: locale, landing_page: url.pathname + url.search,
+          campaign_name: url.searchParams.get("utm_campaign")!,
+        }));
+        expect(result.status).toBe("success");
+        expect(harness.insertedRows).toHaveLength(1);
+        expect(harness.insertedRows[0]).toMatchObject({
+          source: "website", status: "new", landing_locale: locale,
+          utm_source: "strehe", utm_medium: "editorial",
+          campaign_name: "diaspora-owner-guides", utm_campaign: "diaspora-owner-guides",
+          utm_content: id, landing_page: url.pathname + url.search,
+        });
+        expect(harness.insertedRows[0]).not.toHaveProperty("consultation_scheduled_at");
+        expect(harness.notifications[0]).toMatchObject({ utmContent: id, locale });
+      }
+    }
+  });
+
   test("persists a valid inquiry and sends one operational notification", async () => {
     const harness = createHarness();
     const result = await harness.handler(

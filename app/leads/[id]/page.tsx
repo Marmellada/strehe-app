@@ -147,7 +147,7 @@ export default async function LeadDetailPage({
       .order("created_at", { ascending: false }),
     supabase
       .from("lead_offers")
-      .select("id,offer_number,version,status,selected_package,monthly_price_cents,valid_until,sent_at,follow_up_date,accepted_at,rejected_at")
+      .select("id,offer_number,version,status,selected_package,selected_term_months,monthly_price_cents,valid_until,sent_at,follow_up_date,accepted_at,rejected_at")
       .eq("lead_id", id)
       .order("version", { ascending: false }),
   ]);

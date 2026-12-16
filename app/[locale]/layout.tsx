@@ -4,6 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { LocaleSwitcher } from "@/components/marketing/LocaleSwitcher";
 import { Button } from "@/components/ui/Button";
+import { articleIndexPath } from "@/lib/marketing/article-routes";
 import { getCompanyProfile } from "@/lib/marketing/company-profile";
 import {
   isMarketingLocale,
@@ -178,6 +179,7 @@ export default async function LocaleLayout({
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-sm">
+            <Link className="!text-slate-300 hover:!text-white" href={articleIndexPath(locale)}>{locale === "sq" ? "Këshilla për pronarët" : locale === "de" ? "Ratgeber für Eigentümer" : "Owner guides"}</Link>
             <Link className="!text-slate-300 hover:!text-white" href={`/${locale}/packages`}>{locale === "sq" ? "Paketat" : locale === "de" ? "Pakete" : "Packages"}</Link>
             <Link className="!text-slate-300 hover:!text-white" href={`/${locale}/services`}>{content.nav.services}</Link>
             <Link className="!text-slate-300 hover:!text-white" href={`/${locale}/contact`}>{content.nav.contact}</Link>

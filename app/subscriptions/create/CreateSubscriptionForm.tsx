@@ -1,5 +1,8 @@
 "use client";
 
+import { commercialKey, computeEndDate } from "@/lib/funnel/package-map";
+import { allowedTerms, termMonthlyEquivalentCents, termTotalCents, type TermMonths } from "@/lib/funnel/definitions";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -120,7 +123,12 @@ export default function CreateSubscriptionForm({
   const [selectedClientId, setSelectedClientId] = useState("");
   const [selectedPackageId, setSelectedPackageId] = useState("");
   const [selectedPropertyId, setSelectedPropertyId] = useState("");
-  const [monthlyPrice, setMonthlyPrice] = useState("");
+  const [customPrice, setMonthlyPrice] = useState("");
+  const [term, setTerm] = useState<TermMonths>(12);
+  const [start, setStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+  const key = commercialKey(selectedPackageId);
+  const monthlyPrice = key ? String(termMonthlyEquivalentCents(key, term) / 100) : customPrice;
   const [promotionCodeInput, setPromotionCodeInput] = useState("");
 
   const blockedPropertyIds = useMemo(() => {
@@ -298,6 +306,7 @@ export default function CreateSubscriptionForm({
                 const nextPackage =
                   packages.find((pkg) => pkg.id === nextPackageId) || null;
                 setSelectedPackageId(nextPackageId);
+                setTerm(12);
                 setMonthlyPrice(formatPrice(nextPackage?.monthly_price));
               }}
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -308,7 +317,7 @@ export default function CreateSubscriptionForm({
               {packages.map((pkg) => (
                 <option key={pkg.id} value={pkg.id}>
                   {pkg.name}{" "}
-                  {pkg.monthly_price !== null && pkg.monthly_price !== undefined
+                  {!commercialKey(pkg.id) && pkg.monthly_price !== null && pkg.monthly_price !== undefined
                     ? `(€${pkg.monthly_price})`
                     : ""}
                 </option>
@@ -317,8 +326,14 @@ export default function CreateSubscriptionForm({
           </div>
 
           <div className="space-y-2">
+            {key && <label className="block text-sm font-medium">Contract term
+              <select name="selected_term_months" className="mt-2 block h-10 w-full rounded-md border bg-background px-3" value={term}
+                onChange={event => setTerm(Number(event.target.value) as TermMonths)}>
+                {allowedTerms(key).map(m => <option key={m} value={m}>{m} {m === 1 ? "month" : "months"} · €{termTotalCents(key, m) / 100}</option>)}
+              </select>
+            </label>}
             <label htmlFor="monthly_price" className="text-sm font-medium">
-              Monthly Price *
+              {key ? "Monthly equivalent" : "Monthly Price *"}
             </label>
             <input
               id="monthly_price"
@@ -332,7 +347,7 @@ export default function CreateSubscriptionForm({
               className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm"
             />
             <p className="text-sm text-muted-foreground">
-              Pre-filled from the selected package.
+              {key ? "Contract total before discounts €" + termTotalCents(key, term) / 100 : "Pre-filled from the selected package."}
             </p>
           </div>
 
@@ -399,6 +414,7 @@ export default function CreateSubscriptionForm({
             <input
               id="start_date"
               name="start_date"
+              value={start} onChange={event => setStart(event.target.value)}
               type="date"
               required
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -412,6 +428,8 @@ export default function CreateSubscriptionForm({
             <input
               id="end_date"
               name="end_date"
+              readOnly={Boolean(key)} value={key ? (start ? computeEndDate(start, term) : "") : customEnd}
+              onChange={event => setCustomEnd(event.target.value)}
               type="date"
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             />

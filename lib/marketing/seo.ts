@@ -1,3 +1,4 @@
+import { startingPrices, pricingCopy } from "./pricing";
 import type { Metadata, MetadataRoute } from "next";
 import {
   marketingContent,
@@ -139,12 +140,13 @@ export function buildMarketingMetadata(
           description: marketingContent[locale].metaDescription,
         }
       : localizedPageMetadata[locale][page];
+  const description = page === "packages" ? pricingCopy[locale].compare + ". " + startingPrices(locale) : copy.description;
   const canonical = `${PUBLIC_SITE_URL}${getLocalizedMarketingPath(locale, page)}`;
 
   return {
     metadataBase: new URL(PUBLIC_SITE_URL),
     title: copy.title,
-    description: copy.description,
+    description,
     alternates: {
       canonical,
       languages: getLocalizedAlternates(page),
@@ -153,7 +155,7 @@ export function buildMarketingMetadata(
       type: "website",
       url: canonical,
       title: copy.title,
-      description: copy.description,
+      description,
       siteName: "STREHË",
       images: [`${PUBLIC_SITE_URL}/marketing/home-hero-v2.webp`],
     },

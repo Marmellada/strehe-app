@@ -1,3 +1,4 @@
+import { commercialPrices } from "@/lib/funnel/package-map";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -62,7 +63,7 @@ export default async function PackageDetailPage({ params }: PackagePageProps) {
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Price" value={formatPrice(pkg.monthly_price)} />
+        <StatCard title="Price" value={commercialPrices(pkg.id) ?? formatPrice(pkg.monthly_price)} />
         <StatCard
           title="Status"
           value={
@@ -75,7 +76,7 @@ export default async function PackageDetailPage({ params }: PackagePageProps) {
 
       <SectionCard title="Details">
         <DetailField label="Name" value={pkg.name} />
-        <DetailField label="Price" value={formatPrice(pkg.monthly_price)} />
+        <DetailField label="Price" value={commercialPrices(pkg.id) ?? formatPrice(pkg.monthly_price)} />
         <DetailField label="Created" value={formatDate(pkg.created_at)} />
       </SectionCard>
 

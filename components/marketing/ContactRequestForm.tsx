@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
+import { articleIdFromSearch, emitEditorialEvent } from "@/lib/marketing/editorial-events";
+import { isMarketingLocale } from "@/lib/marketing/content";
 
 const attributionFieldNames = [
   "source_detail",
@@ -78,6 +80,15 @@ export function ContactRequestForm({
   const [area, setArea] = useState("");
   const [message, setMessage] = useState("");
   const attributionCapturedRef = useRef(false);
+  const enquiryTracked = useRef(false);
+  useEffect(() => {
+    // A successful inquiry is not a booked or confirmed consultation.
+    if (state.status !== "success" || enquiryTracked.current || !isMarketingLocale(locale)) return;
+    const id = articleIdFromSearch(window.location.search);
+    if (!id) return;
+    enquiryTracked.current = true;
+    emitEditorialEvent({ event: "article_enquiry_success", article_id: id, language: locale });
+  }, [state.status, locale]);
   const [attribution, setAttribution] = useState<ContactAttribution>({
     source_detail: "",
     campaign_name: "",

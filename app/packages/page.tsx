@@ -1,3 +1,4 @@
+import { commercialPrices } from "@/lib/funnel/package-map";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
@@ -97,7 +98,7 @@ export default async function PackagesPage() {
 
       <SectionCard
         title="Packages"
-        description="Subscription-ready service bundles with monthly pricing."
+        description="Subscription-ready service bundles with contract pricing."
         contentClassName="p-0"
       >
         {!packages || packages.length === 0 ? (
@@ -118,7 +119,7 @@ export default async function PackagesPage() {
                   <TableHead>Package</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Included Services</TableHead>
-                  <TableHead>Monthly Price</TableHead>
+                  <TableHead>Package pricing</TableHead>
                   <TableHead>Contracts</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -141,7 +142,7 @@ export default async function PackagesPage() {
                   <TableCell className="text-muted-foreground">
                     {formatServiceCount(services.length)}
                   </TableCell>
-                  <TableCell>{formatPrice(pkg.monthly_price)}</TableCell>
+                  <TableCell>{commercialPrices(pkg.id) ?? formatPrice(pkg.monthly_price)}</TableCell>
                   <TableCell className="text-muted-foreground">
                     {activeMap.get(pkg.id) || 0}
                   </TableCell>

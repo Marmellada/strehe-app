@@ -151,7 +151,15 @@ test.describe.serial("leads CRM smoke", () => {
     await page.getByRole("button", { name: "Save consultation" }).click();
     await expect(page.getByText("2 consultation record(s)")).toBeVisible();
 
-    await page.getByLabel("Package", { exact: true }).selectOption("essential_check");
+    const packageSelect = page.getByLabel("Package", { exact: true });
+    const termSelect = page.getByLabel("Term", { exact: true });
+    await packageSelect.selectOption("care_plus");
+    await termSelect.selectOption("1");
+    await packageSelect.selectOption("arrival_ready");
+    await expect(termSelect.locator('option[value="1"]')).toHaveCount(0);
+    await expect(termSelect).toHaveValue("6");
+    await packageSelect.selectOption("essential_check");
+    await termSelect.selectOption("12");
     await page.getByLabel("Founding customer").selectOption("yes");
     await page.getByLabel("Valid until (required to send)").fill(offerValidUntil);
     await page.getByLabel("Consultation summary").fill("Apartment eligible; monthly visible-condition checks requested.");

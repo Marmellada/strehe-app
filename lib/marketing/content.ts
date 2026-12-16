@@ -1,3 +1,4 @@
+import type { FoundingPackageKey } from "../funnel/definitions";
 export const marketingLocales = ["sq", "en", "de"] as const;
 
 export type MarketingLocale = (typeof marketingLocales)[number];
@@ -68,10 +69,7 @@ type MarketingContent = {
     note: string;
     packages: Array<{
       name: string;
-      sixMonthPrice: string;
-      twelveMonthPrice: string;
-      sixMonthMonthly: string;
-      twelveMonthMonthly: string;
+      key: FoundingPackageKey;
       visits: string;
       summary: string;
       includes: string[];
@@ -267,10 +265,7 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
       packages: [
         {
           name: "Essential Check",
-          sixMonthPrice: "€450",
-          twelveMonthPrice: "€840",
-          sixMonthMonthly: "€75/month",
-          twelveMonthMonthly: "€70/month",
+          key: "essential_check",
           visits: "1 scheduled visit per month",
           summary: "Basic reassurance. Someone checks the apartment regularly and you receive a clear update.",
           includes: [
@@ -287,10 +282,7 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
         },
         {
           name: "Care Plus",
-          sixMonthPrice: "€720",
-          twelveMonthPrice: "€1,320",
-          sixMonthMonthly: "€120/month",
-          twelveMonthMonthly: "€110/month",
+          key: "care_plus",
           visits: "2 scheduled visits per month",
           summary: "Stronger oversight. More frequent visits, earlier issue detection, and practical local follow-up.",
           includes: [
@@ -305,17 +297,14 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
         },
         {
           name: "Arrival Ready",
-          sixMonthPrice: "€990",
-          twelveMonthPrice: "€1,890",
-          sixMonthMonthly: "€165/month",
-          twelveMonthMonthly: "€157.50/month",
+          key: "arrival_ready",
           visits: "2 scheduled visits per month + Home Refresh",
           summary: "Full care including arrival preparation. The apartment is checked, maintained, and refreshed before you return.",
           includes: [
             "2 scheduled normal visits per month",
             "Everything in Care Plus",
-            "1 included Home Refresh per 6-month term",
-            "2 included Home Refreshes per 12-month term",
+            "Up to 1 included Home Refresh per 6-month term",
+            "Up to 2 included Home Refreshes per 12-month term",
             "Pre-arrival readiness coordination",
             "The Home Refresh is an additional physical visit — it does not replace a normal visit",
           ],
@@ -660,10 +649,7 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
       packages: [
         {
           name: "Essential Check",
-          sixMonthPrice: "€450",
-          twelveMonthPrice: "€840",
-          sixMonthMonthly: "€75/muaj",
-          twelveMonthMonthly: "€70/muaj",
+          key: "essential_check",
           visits: "1 vizitë e planifikuar në muaj",
           summary: "Siguri bazë. Dikush kontrollon apartamentin rregullisht dhe ju merrni një përditësim të qartë.",
           includes: [
@@ -680,10 +666,7 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
         },
         {
           name: "Care Plus",
-          sixMonthPrice: "€720",
-          twelveMonthPrice: "€1,320",
-          sixMonthMonthly: "€120/muaj",
-          twelveMonthMonthly: "€110/muaj",
+          key: "care_plus",
           visits: "2 vizita të planifikuara në muaj",
           summary: "Mbikëqyrje më e fortë. Vizita më të shpeshta, zbulim më i hershëm i problemeve dhe ndjekje praktike lokale.",
           includes: [
@@ -698,17 +681,14 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
         },
         {
           name: "Arrival Ready",
-          sixMonthPrice: "€990",
-          twelveMonthPrice: "€1,890",
-          sixMonthMonthly: "€165/muaj",
-          twelveMonthMonthly: "€157.50/muaj",
+          key: "arrival_ready",
           visits: "2 vizita të planifikuara në muaj + Home Refresh",
           summary: "Kujdes i plotë duke përfshirë përgatitjen para ardhjes. Apartamenti kontrollohet, mirëmbahet dhe freskohet para kthimit tuaj.",
           includes: [
             "2 vizita normale të planifikuara në muaj",
             "Gjithçka nga Care Plus",
-            "1 Home Refresh i përfshirë për çdo 6-mujor",
-            "2 Home Refresh të përfshira për çdo 12-mujor",
+            "Deri në 1 Home Refresh të përfshirë për çdo 6-mujor",
+            "Deri në 2 Home Refresh të përfshira për çdo 12-mujor",
             "Koordinim i gatishmërisë para ardhjes",
             "Home Refresh është vizitë fizike shtesë — nuk zëvendëson një vizitë normale",
           ],
@@ -1042,10 +1022,7 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
       packages: [
         {
           name: "Essential Check",
-          sixMonthPrice: "€450",
-          twelveMonthPrice: "€840",
-          sixMonthMonthly: "€75/Monat",
-          twelveMonthMonthly: "€70/Monat",
+          key: "essential_check",
           visits: "1 planmäßiger Besuch pro Monat",
           summary: "Grundlegende Sicherheit. Jemand prüft die Wohnung regelmäßig und Sie erhalten ein klares Update.",
           includes: [
@@ -1062,10 +1039,7 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
         },
         {
           name: "Care Plus",
-          sixMonthPrice: "€720",
-          twelveMonthPrice: "€1,320",
-          sixMonthMonthly: "€120/Monat",
-          twelveMonthMonthly: "€110/Monat",
+          key: "care_plus",
           visits: "2 planmäßige Besuche pro Monat",
           summary: "Stärkere Betreuung. Häufigere Besuche, frühere Problemerkennung und praktische lokale Nachverfolgung.",
           includes: [
@@ -1080,17 +1054,14 @@ export const marketingContent: Record<MarketingLocale, MarketingContent> = {
         },
         {
           name: "Arrival Ready",
-          sixMonthPrice: "€990",
-          twelveMonthPrice: "€1,890",
-          sixMonthMonthly: "€165/Monat",
-          twelveMonthMonthly: "€157.50/Monat",
+          key: "arrival_ready",
           visits: "2 planmäßige Besuche pro Monat + Home Refresh",
           summary: "Vollständige Betreuung inklusive Ankunftsvorbereitung. Die Wohnung wird geprüft, gepflegt und vor Ihrer Rückkehr aufgefrischt.",
           includes: [
             "2 planmäßige Normalbesuche pro Monat",
             "Alles aus Care Plus",
-            "1 enthaltenes Home Refresh pro 6-Monats-Laufzeit",
-            "2 enthaltene Home Refreshes pro 12-Monats-Laufzeit",
+            "Maximal 1 Home Refresh pro 6-Monats-Laufzeit",
+            "Maximal 2 Home Refreshes pro 12-Monats-Laufzeit",
             "Koordination der Ankunftsbereitschaft",
             "Home Refresh ist ein zusätzlicher physischer Besuch — ersetzt keinen normalen Besuch",
           ],
