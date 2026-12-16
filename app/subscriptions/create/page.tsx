@@ -1,3 +1,5 @@
+import { commercialKey, computeEndDate } from "@/lib/funnel/package-map";
+import { acceptsTerm, homeRefreshCount, termMonthlyEquivalentCents } from "@/lib/funnel/definitions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +41,17 @@ async function createSubscription(formData: FormData) {
     throw new Error("Client, property, package, and start date are required.");
   }
 
+  const key = commercialKey(package_id);
+  const term = Number(formData.get("selected_term_months"));
+  let allowance = 0;
   const monthly_price = Number(monthly_price_raw);
+  if (key) {
+    if (!acceptsTerm(key, term) || end_date !== computeEndDate(start_date, term) ||
+        monthly_price !== termMonthlyEquivalentCents(key, term) / 100) {
+      throw new Error("Invalid package term, dates or monthly equivalent.");
+    }
+    if (key === "arrival_ready") allowance = homeRefreshCount(term);
+  }
   if (!monthly_price_raw || Number.isNaN(monthly_price)) {
     throw new Error("Monthly price is required and must be valid.");
   }
@@ -142,6 +154,7 @@ async function createSubscription(formData: FormData) {
       end_date: end_date || null,
       status,
       monthly_price: finalMonthlyPrice,
+      ...(key ? { home_refresh_allowance: allowance } : {}),
       notes: notes || null,
       physical_contract_confirmed_at: null,
       physical_contract_confirmed_by_user_id: null,

@@ -4,8 +4,6 @@ import {
   FOUNDING_PACKAGES,
   STANDARD_EXCLUSIONS,
   homeRefreshCount,
-  termMonthlyEquivalentCents,
-  termTotalCents,
   type FoundingPackageKey,
   type TermMonths,
 } from "./definitions";
@@ -73,7 +71,7 @@ export async function generateOfferPdf(offer: OfferPdfData) {
   heading("Paketa, afati dhe çmimi");
   const pkg = FOUNDING_PACKAGES[offer.selected_package];
   const termMonths = offer.selected_term_months;
-  const monthlyEq = termMonthlyEquivalentCents(offer.selected_package, termMonths);
+  const monthlyEq = Math.round(offer.term_total_cents / termMonths);
   const totalEuros = (offer.term_total_cents / 100).toFixed(2);
   const monthlyEuros = (monthlyEq / 100).toFixed(2);
 

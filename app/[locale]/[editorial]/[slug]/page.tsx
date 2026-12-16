@@ -1,3 +1,4 @@
+import { pricingCopy, startingPrices } from "@/lib/marketing/pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleActions } from "@/components/marketing/ArticleActions";
@@ -63,6 +64,8 @@ export default async function ArticlePage({ params }: Props) {
           </section>
         ))}
         <div className="mt-9 flex flex-col gap-3 border-t border-white/10 pt-6">
+          <p className="text-slate-300">{startingPrices(locale)}</p>
+          <Link className="!text-amber-200 underline" href={`/${locale}/packages`}>{pricingCopy[locale].compare}</Link>
           <Link className="!text-amber-200 underline" href={`/${locale}/services`}>{copy.services}</Link>
           <Link className="!text-amber-200 underline" href={`/${locale}/how-it-works`}>{copy.process}</Link>
         </div>

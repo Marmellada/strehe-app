@@ -1,12 +1,12 @@
-export type TermMonths = 6 | 12;
+export type TermMonths = 1 | 6 | 12;
 
-export const VALID_TERMS: TermMonths[] = [6, 12];
+export const VALID_TERMS: TermMonths[] = [1, 6, 12];
 
 export type FoundingPackage = {
   label: string;
   visits: string;
   included: string;
-  termPrices: Record<TermMonths, number>;
+  termPrices: Record<TermMonths, number | null>;
 };
 
 export type FoundingPackageKey = keyof typeof FOUNDING_PACKAGES;
@@ -18,8 +18,9 @@ export const FOUNDING_PACKAGES = {
     included:
       "Kontroll bazë i gjendjes së dukshme; kontroll bazë i qasjes dhe gatishmërisë; përditësim i shkurtër; fotografi kur janë të dobishme; raportim i çështjeve të dukshme.",
     termPrices: {
-      6: 45000,
-      12: 84000,
+      1: 4500,
+      6: 23400,
+      12: 42000,
     },
   },
   care_plus: {
@@ -28,18 +29,20 @@ export const FOUNDING_PACKAGES = {
     included:
       "Kontrolle të gjendjes së dukshme dhe gatishmërisë; përditësim pas çdo vizite; fotografi kur janë të dobishme; sinjalizim çështjesh; ndjekje lokale e kufizuar; vetëdije bazë për ardhjen dhe gatishmërinë.",
     termPrices: {
-      6: 72000,
-      12: 132000,
+      1: 7500,
+      6: 39000,
+      12: 72000,
     },
   },
   arrival_ready: {
     label: "Arrival Ready",
     visits: "Dy vizita normale të planifikuara në muaj + Home Refresh shtesë",
     included:
-      "Mbështetje për përgatitje para ardhjes; kontroll gatishmërie para kthimit; ajrosje dhe përgatitje e lehtë kur është e përshtatshme; raportim çështjesh; koordinim i kufizuar i detyrave të vogla të gatishmërisë.",
+      "Gjithçka nga Care Plus. Përgatitjet shtesë tarifohen veçmas me marrëveshje. Mbështetje për përgatitje para ardhjes; kontroll gatishmërie para kthimit; ajrosje dhe përgatitje e lehtë kur është e përshtatshme; raportim çështjesh; koordinim i kufizuar i detyrave të vogla të gatishmërisë.",
     termPrices: {
-      6: 99000,
-      12: 189000,
+      1: null,
+      6: 66600,
+      12: 118800,
     },
   },
 } as const satisfies Record<string, FoundingPackage>;
@@ -47,8 +50,17 @@ export const FOUNDING_PACKAGES = {
 export const STANDARD_EXCLUSIONS =
   "Tarifat e kontraktorëve; pjesët ose materialet zëvendësuese; pastrimi i thellë pa marrëveshje të veçantë; riparimet e mëdha; porositë e pakufizuara; koordinimi i pakufizuar i kontraktorëve; menaxhimi i qirasë; përgjigjja emergjente 24/7 e garantuar.";
 
+export function allowedTerms(key: FoundingPackageKey) {
+  return VALID_TERMS.filter(months => FOUNDING_PACKAGES[key].termPrices[months] !== null);
+}
+
+export function acceptsTerm(key: FoundingPackageKey, months: number): months is TermMonths {
+  return Object.hasOwn(FOUNDING_PACKAGES, key) && allowedTerms(key).includes(months as TermMonths);
+}
+
 export function termTotalCents(key: FoundingPackageKey, months: TermMonths): number {
-  return FOUNDING_PACKAGES[key].termPrices[months];
+  if (!acceptsTerm(key, months)) throw new Error("Invalid package or contract duration.");
+  return FOUNDING_PACKAGES[key].termPrices[months]!;
 }
 
 export function termMonthlyEquivalentCents(key: FoundingPackageKey, months: TermMonths): number {
@@ -56,7 +68,7 @@ export function termMonthlyEquivalentCents(key: FoundingPackageKey, months: Term
 }
 
 export function homeRefreshCount(months: TermMonths): number {
-  return months === 6 ? 1 : 2;
+  return months === 6 ? 1 : months === 12 ? 2 : 0;
 }
 
 export type FunnelEvidence = {

@@ -1,3 +1,4 @@
+import { commercialPrices } from "@/lib/funnel/package-map";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -43,7 +44,7 @@ async function updatePackage(formData: FormData) {
     .update({
       name,
       description: description || null,
-      monthly_price,
+      ...(commercialPrices(id) ? {} : { monthly_price }),
       is_active,
       updated_at: new Date().toISOString(),
     })
@@ -117,6 +118,7 @@ export default async function EditPackagePage({
               />
             </div>
 
+            {commercialPrices(pkg.id) ? <p>{commercialPrices(pkg.id)}</p> : (
             <div className="space-y-2">
               <label htmlFor="monthly_price" className="text-sm font-medium">
                 Monthly Price
@@ -131,6 +133,7 @@ export default async function EditPackagePage({
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               />
             </div>
+            )}
 
             <div className="space-y-2">
               <label htmlFor="is_active" className="text-sm font-medium">

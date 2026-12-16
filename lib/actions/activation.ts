@@ -8,21 +8,9 @@ import {
   homeRefreshCount,
   type FoundingPackageKey,
   type TermMonths,
-  VALID_TERMS,
+  acceptsTerm,
 } from "@/lib/funnel/definitions";
-import { COMMERCIAL_PACKAGE_MAP } from "@/lib/funnel/package-map";
-
-// ── Date convention ───────────────────────────────────────────
-// Service period: [start_date, start_date + term_months)
-// end_date is the LAST day of service (inclusive).
-// 12mo starting 2026-09-01 → end_date 2027-08-31.
-
-function computeEndDate(startDate: string, termMonths: number): string {
-  const d = new Date(startDate + "T00:00:00");
-  d.setMonth(d.getMonth() + termMonths);
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
+import { COMMERCIAL_PACKAGE_MAP, computeEndDate } from "@/lib/funnel/package-map";
 
 // ── Create Invoice From Offer ──────────────────────────────────
 
@@ -54,7 +42,7 @@ export async function createInvoiceFromOfferAction(
     return { success: false, error: "Unknown package on offer." };
 
   const termMonths = (offer.selected_term_months ?? 12) as TermMonths;
-  if (!VALID_TERMS.includes(termMonths))
+  if (!acceptsTerm(pkgKey, termMonths))
     return { success: false, error: "Invalid term on offer." };
 
   // 2. Prevent duplicate invoices for the same offer
@@ -215,7 +203,7 @@ export async function activateCustomerAction(
 
   // ── Gate 5: term must be valid ───────────────────────────────
   const termMonths = (offer.selected_term_months ?? 12) as TermMonths;
-  if (!VALID_TERMS.includes(termMonths))
+  if (!acceptsTerm(pkgKey, termMonths))
     return { success: false, error: "Invalid term on offer." };
 
   // ── Gate 6: service start date ───────────────────────────────
@@ -316,7 +304,7 @@ export async function activateCustomerAction(
     };
 
   // ── Create subscription ──────────────────────────────────────
-  const hrAllowance = homeRefreshCount(termMonths);
+  const hrAllowance = pkgKey === "arrival_ready" ? homeRefreshCount(termMonths) : 0;
   const now = new Date().toISOString();
 
   const { data: subscription, error: subError } = await supabase
